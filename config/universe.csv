@@ -1,0 +1,100 @@
+symbol,security_name,region,exchange_mic,sector,asset_class,currency,active_flag
+XLK,Technology Select Sector SPDR Fund,US,ARCX,Information Technology,ETF,USD,1
+XLF,Financial Select Sector SPDR Fund,US,ARCX,Financials,ETF,USD,1
+XLV,Health Care Select Sector SPDR Fund,US,ARCX,Health Care,ETF,USD,1
+XLE,Energy Select Sector SPDR Fund,US,ARCX,Energy,ETF,USD,1
+XLI,Industrial Select Sector SPDR Fund,US,ARCX,Industrials,ETF,USD,1
+XLY,Consumer Discretionary Select Sector SPDR,US,ARCX,Consumer Discretionary,ETF,USD,1
+XLP,Consumer Staples Select Sector SPDR Fund,US,ARCX,Consumer Staples,ETF,USD,1
+XLU,Utilities Select Sector SPDR Fund,US,ARCX,Utilities,ETF,USD,1
+XLB,Materials Select Sector SPDR Fund,US,ARCX,Materials,ETF,USD,1
+XLRE,Real Estate Select Sector SPDR Fund,US,ARCX,Real Estate,ETF,USD,1
+EXSA.DE,iShares STOXX Europe 600 UCITS ETF,Europe,XETR,Broad Market,ETF,EUR,1
+EXV1.DE,iShares STOXX Europe 600 Banks UCITS ETF,Europe,XETR,Financials,ETF,EUR,1
+EXV3.DE,iShares STOXX Europe 600 Chemicals UCITS ETF,Europe,XETR,Materials,ETF,EUR,1
+EXH1.DE,iShares STOXX Europe 600 Health Care UCITS ETF,Europe,XETR,Health Care,ETF,EUR,1
+EXH4.DE,iShares STOXX Europe 600 Oil and Gas UCITS ETF,Europe,XETR,Energy,ETF,EUR,1
+AAPL,Apple Inc.,US,XNAS,Information Technology,Equity,USD,1
+MSFT,Microsoft Corporation,US,XNAS,Information Technology,Equity,USD,1
+NVDA,NVIDIA Corporation,US,XNAS,Information Technology,Equity,USD,1
+AVGO,Broadcom Inc.,US,XNAS,Information Technology,Equity,USD,1
+ORCL,Oracle Corporation,US,XNYS,Information Technology,Equity,USD,1
+CRM,Salesforce Inc.,US,XNYS,Information Technology,Equity,USD,1
+ADBE,Adobe Inc.,US,XNAS,Information Technology,Equity,USD,1
+AMD,Advanced Micro Devices Inc.,US,XNAS,Information Technology,Equity,USD,1
+CSCO,Cisco Systems Inc.,US,XNAS,Information Technology,Equity,USD,1
+ACN,Accenture plc,US,XNYS,Information Technology,Equity,USD,1
+JPM,JPMorgan Chase & Co.,US,XNYS,Financials,Equity,USD,1
+BAC,Bank of America Corporation,US,XNYS,Financials,Equity,USD,1
+WFC,Wells Fargo & Company,US,XNYS,Financials,Equity,USD,1
+GS,Goldman Sachs Group Inc.,US,XNYS,Financials,Equity,USD,1
+MS,Morgan Stanley,US,XNYS,Financials,Equity,USD,1
+BLK,BlackRock Inc.,US,XNYS,Financials,Equity,USD,1
+V,Visa Inc.,US,XNYS,Financials,Equity,USD,1
+MA,Mastercard Incorporated,US,XNYS,Financials,Equity,USD,1
+UNH,UnitedHealth Group Incorporated,US,XNYS,Health Care,Equity,USD,1
+LLY,Eli Lilly and Company,US,XNYS,Health Care,Equity,USD,1
+JNJ,Johnson & Johnson,US,XNYS,Health Care,Equity,USD,1
+ABBV,AbbVie Inc.,US,XNYS,Health Care,Equity,USD,1
+MRK,Merck & Co. Inc.,US,XNYS,Health Care,Equity,USD,1
+TMO,Thermo Fisher Scientific Inc.,US,XNYS,Health Care,Equity,USD,1
+ABT,Abbott Laboratories,US,XNYS,Health Care,Equity,USD,1
+XOM,Exxon Mobil Corporation,US,XNYS,Energy,Equity,USD,1
+CVX,Chevron Corporation,US,XNYS,Energy,Equity,USD,1
+COP,ConocoPhillips,US,XNYS,Energy,Equity,USD,1
+SLB,SLB,US,XNYS,Energy,Equity,USD,1
+EOG,EOG Resources Inc.,US,XNYS,Energy,Equity,USD,1
+GE,GE Aerospace,US,XNYS,Industrials,Equity,USD,1
+HON,Honeywell International Inc.,US,XNAS,Industrials,Equity,USD,1
+RTX,RTX Corporation,US,XNYS,Industrials,Equity,USD,1
+CAT,Caterpillar Inc.,US,XNYS,Industrials,Equity,USD,1
+UNP,Union Pacific Corporation,US,XNYS,Industrials,Equity,USD,1
+DE,Deere & Company,US,XNYS,Industrials,Equity,USD,1
+AMZN,Amazon.com Inc.,US,XNAS,Consumer Discretionary,Equity,USD,1
+TSLA,Tesla Inc.,US,XNAS,Consumer Discretionary,Equity,USD,1
+HD,Home Depot Inc.,US,XNYS,Consumer Discretionary,Equity,USD,1
+MCD,McDonald's Corporation,US,XNYS,Consumer Discretionary,Equity,USD,1
+NKE,NIKE Inc.,US,XNYS,Consumer Discretionary,Equity,USD,1
+PG,Procter & Gamble Company,US,XNYS,Consumer Staples,Equity,USD,1
+KO,Coca-Cola Company,US,XNYS,Consumer Staples,Equity,USD,1
+PEP,PepsiCo Inc.,US,XNAS,Consumer Staples,Equity,USD,1
+COST,Costco Wholesale Corporation,US,XNAS,Consumer Staples,Equity,USD,1
+WMT,Walmart Inc.,US,XNYS,Consumer Staples,Equity,USD,1
+NEE,NextEra Energy Inc.,US,XNYS,Utilities,Equity,USD,1
+DUK,Duke Energy Corporation,US,XNYS,Utilities,Equity,USD,1
+SO,Southern Company,US,XNYS,Utilities,Equity,USD,1
+LIN,Linde plc,US,XNAS,Materials,Equity,USD,1
+SHW,Sherwin-Williams Company,US,XNYS,Materials,Equity,USD,1
+FCX,Freeport-McMoRan Inc.,US,XNYS,Materials,Equity,USD,1
+AMT,American Tower Corporation,US,XNYS,Real Estate,Equity,USD,1
+PLD,Prologis Inc.,US,XNYS,Real Estate,Equity,USD,1
+ASML.AS,ASML Holding N.V.,Europe,XAMS,Information Technology,Equity,EUR,1
+SAP.DE,SAP SE,Europe,XETR,Information Technology,Equity,EUR,1
+INFY,Infosys Limited ADR,US,XNYS,Information Technology,Equity,USD,1
+MC.PA,LVMH Moet Hennessy Louis Vuitton,Europe,XPAR,Consumer Discretionary,Equity,EUR,1
+RMS.PA,Hermes International,Europe,XPAR,Consumer Discretionary,Equity,EUR,1
+OR.PA,L'Oreal S.A.,Europe,XPAR,Consumer Staples,Equity,EUR,1
+ULVR.L,Unilever PLC,Europe,XLON,Consumer Staples,Equity,GBP,1
+NESN.SW,Nestle S.A.,Europe,XSWX,Consumer Staples,Equity,CHF,1
+NOVN.SW,Novartis AG,Europe,XSWX,Health Care,Equity,CHF,1
+ROG.SW,Roche Holding AG,Europe,XSWX,Health Care,Equity,CHF,1
+SAN.PA,Sanofi,Europe,XPAR,Health Care,Equity,EUR,1
+AZN.L,AstraZeneca PLC,Europe,XLON,Health Care,Equity,GBP,1
+GSK.L,GSK plc,Europe,XLON,Health Care,Equity,GBP,1
+SIE.DE,Siemens AG,Europe,XETR,Industrials,Equity,EUR,1
+AIR.PA,Airbus SE,Europe,XPAR,Industrials,Equity,EUR,1
+SAF.PA,Safran SA,Europe,XPAR,Industrials,Equity,EUR,1
+SU.PA,Schneider Electric SE,Europe,XPAR,Industrials,Equity,EUR,1
+ABBN.SW,ABB Ltd,Europe,XSWX,Industrials,Equity,CHF,1
+ALV.DE,Allianz SE,Europe,XETR,Financials,Equity,EUR,1
+MUV2.DE,Munich Re,Europe,XETR,Financials,Equity,EUR,1
+BNP.PA,BNP Paribas S.A.,Europe,XPAR,Financials,Equity,EUR,1
+AI.PA,Air Liquide S.A.,Europe,XPAR,Materials,Equity,EUR,1
+BAS.DE,BASF SE,Europe,XETR,Materials,Equity,EUR,1
+RIO.L,Rio Tinto plc,Europe,XLON,Materials,Equity,GBP,1
+TTE.PA,TotalEnergies SE,Europe,XPAR,Energy,Equity,EUR,1
+SHEL.L,Shell plc,Europe,XLON,Energy,Equity,GBP,1
+EQNR.OL,Equinor ASA,Europe,XOSL,Energy,Equity,NOK,1
+IBE.MC,Iberdrola S.A.,Europe,XMAD,Utilities,Equity,EUR,1
+ENEL.MI,Enel SpA,Europe,MTAA,Utilities,Equity,EUR,1
+NG.L,National Grid plc,Europe,XLON,Utilities,Equity,GBP,1

@@ -1,0 +1,340 @@
+---
+title: "Cross-Market Equity & Sector ETF Factor Screener"
+subtitle: "5-Year Momentum, Trend, Volatility & Drawdown Analysis (US & Europe)"
+format:
+  html:
+    toc: false
+    theme: cosmo
+    code-fold: true
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(DBI)
+library(RSQLite)
+library(dplyr)
+library(readr)
+library(plotly)
+library(reactable)
+
+proj_root  <- normalizePath("..", winslash = "/", mustWork = FALSE)
+db_path    <- file.path(proj_root, "data", "screener.sqlite")
+screen_sql <- read_file(file.path(proj_root, "sql", "02_factor_screen.sql"))
+
+con <- dbConnect(SQLite(), db_path, synchronous = NULL)
+screen_df <- dbGetQuery(con, screen_sql)
+dbDisconnect(con)
+
+top_sec    <- screen_df |> dplyr::slice_min(overall_rank, n = 1, with_ties = FALSE)
+n_golden   <- sum(screen_df$golden_trend_flag == 1, na.rm = TRUE)
+pct_golden <- round(mean(screen_df$golden_trend_flag == 1, na.rm = TRUE) * 100, 1)
+```
+
+## Overview
+
+This report screens **`r nrow(screen_df)`** active US and European equities and sector ETFs using daily adjusted prices stored in SQLite (`data/screener.sqlite`) as of **`r max(screen_df$as_of_date, na.rm = TRUE)`**. Currently, **`r n_golden`** securities (**`r pct_golden`%**) hold a golden-trend structure (`SMA 50 > SMA 200`), led at rank #1 by **`r top_sec$symbol`** (`r top_sec$security_name`, composite score `r top_sec$composite_score`).
+
+* **Momentum (35% 6M + 25% 3M):** Captures medium-term relative return persistence.
+* **Trend (20% Distance to 200-Day SMA):** Measures position relative to the long-term trend.
+* **Risk Penalties (-10% 21-Day Annualized Volatility + 10% 1-Year Drawdown):** Rewards smoother trends and shallower pullbacks from recent highs.
+
+### Risk vs. Return Factor Map
+```{r}
+plot_df <- screen_df |>
+  mutate(
+    hover_label = paste0(
+      "<b>", symbol, "</b> — ", security_name, "<br>",
+      "Region: ", region, " | Sector: ", sector, "<br>",
+      "Composite Score: ", round(composite_score, 4), " (Rank #", overall_rank, ")<br>",
+      "6M Return: ", mom_6m_pct, "% | 3M Return: ", mom_3m_pct, "%<br>",
+      "21D Ann. Vol: ", ann_vol_21d_pct, "% | 1Y Drawdown: ", drawdown_1y_pct, "%"
+    )
+  )
+
+plot_ly(
+  data = plot_df,
+  x = ~ann_vol_21d_pct,
+  y = ~mom_6m_pct,
+  color = ~region,
+  size = ~pmax(composite_score + 0.15, 0.05),
+  sizes = c(8, 26),
+  text = ~hover_label,
+  hoverinfo = "text",
+  type = "scatter",
+  mode = "markers"
+) |>
+  layout(
+    paper_bgcolor = "#ffffff",
+    plot_bgcolor  = "#ffffff",
+    font          = list(family = "Verdana, sans-serif", size = 12),
+    xaxis         = list(title = "21-Day Annualized Volatility (%)", gridcolor = "#eceff4"),
+    yaxis         = list(title = "6-Month Momentum (%)", gridcolor = "#eceff4"),
+    legend        = list(orientation = "h", y = 1.08)
+  )
+```
+<br>**Key takeaway:** Bubble size reflects the composite score, rewarding names in the upper-left to upper-center region that pair strong 6-month returns with controlled 21-day volatility. High-volatility outliers can post eye-catching momentum yet still trail steadier compounders once volatility and 1-year drawdown penalties are applied.
+
+### Full Factor Rankings Table
+```{r}
+table_df <- screen_df |>
+  select(
+    overall_rank, sector_rank, symbol, security_name, region, sector,
+    asset_class, latest_adj_close, mom_3m_pct, mom_6m_pct,
+    dist_sma_200_pct, golden_trend_flag, ann_vol_21d_pct,
+    drawdown_1y_pct, composite_score
+  )
+
+reactable(
+  table_df,
+  searchable = TRUE,
+  filterable = TRUE,
+  striped = TRUE,
+  highlight = TRUE,
+  defaultPageSize = 15,
+  columns = list(
+    overall_rank     = colDef(name = "Rank", width = 70),
+    sector_rank      = colDef(name = "Sec. Rank", width = 85),
+    symbol           = colDef(name = "Ticker", width = 90),
+    security_name    = colDef(name = "Security", minWidth = 180),
+    region           = colDef(name = "Region", width = 85),
+    sector           = colDef(name = "Sector", minWidth = 150),
+    asset_class      = colDef(name = "Type", width = 75),
+    latest_adj_close = colDef(name = "Adj. Close", format = colFormat(digits = 2)),
+    mom_3m_pct       = colDef(name = "3M %", format = colFormat(digits = 2)),
+    mom_6m_pct       = colDef(name = "6M %", format = colFormat(digits = 2)),
+    dist_sma_200_pct = colDef(name = "vs 200d %", format = colFormat(digits = 2)),
+    golden_trend_flag= colDef(name = "50>200", width = 80),
+    ann_vol_21d_pct  = colDef(name = "Vol 21d %", format = colFormat(digits = 2)),
+    drawdown_1y_pct  = colDef(name = "DD 1Y %", format = colFormat(digits = 2)),
+    composite_score  = colDef(name = "Score", format = colFormat(digits = 4))
+  )
+)
+```
+<br>**How to read this table:** Use `overall_rank` for cross-universe screening and `sector_rank` to pick top names within a single sector without over-concentrating in one industry. Securities with `50>200 = 1` and `DD 1Y %` close to `0` sit in established uptrends near recent highs.
+
+### Cross-Market & Sector Factor Rotation
+```{r sector-rotation}
+sector_summary <- screen_df |>
+  group_by(region, asset_class, sector) |>
+  summarise(
+    n_securities     = n(),
+    median_mom_6m    = round(median(mom_6m_pct, na.rm = TRUE), 2),
+    avg_mom_3m       = round(mean(mom_3m_pct, na.rm = TRUE), 2),
+    golden_trend_pct = round(mean(golden_trend_flag, na.rm = TRUE) * 100, 1),
+    avg_vol_21d      = round(mean(ann_vol_21d_pct, na.rm = TRUE), 2),
+    avg_dd_1y        = round(mean(drawdown_1y_pct, na.rm = TRUE), 2),
+    avg_score        = round(mean(composite_score, na.rm = TRUE), 4),
+    .groups = "drop"
+  ) |>
+  arrange(desc(avg_score))
+
+reactable(
+  sector_summary,
+  searchable = TRUE,
+  striped = TRUE,
+  highlight = TRUE,
+  defaultPageSize = 12,
+  columns = list(
+    region           = colDef(name = "Region", width = 85),
+    asset_class      = colDef(name = "Type", width = 75),
+    sector           = colDef(name = "Sector", minWidth = 165),
+    n_securities     = colDef(name = "Count", width = 75),
+    median_mom_6m    = colDef(name = "Med. 6M %", format = colFormat(digits = 2)),
+    avg_mom_3m       = colDef(name = "Avg 3M %", format = colFormat(digits = 2)),
+    golden_trend_pct = colDef(name = "50>200 %", format = colFormat(digits = 1)),
+    avg_vol_21d      = colDef(name = "Avg Vol %", format = colFormat(digits = 2)),
+    avg_dd_1y        = colDef(name = "Avg DD 1Y %", format = colFormat(digits = 2)),
+    avg_score        = colDef(name = "Avg Score", format = colFormat(digits = 4))
+  )
+)
+```
+
+```{r sector-boxplot}
+plot_ly(
+  data = screen_df,
+  x = ~reorder(sector, composite_score, FUN = median),
+  y = ~composite_score,
+  color = ~region,
+  type = "box"
+) |>
+  layout(
+    paper_bgcolor = "#ffffff",
+    plot_bgcolor  = "#ffffff",
+    boxmode       = "group",
+    font          = list(family = "Verdana, sans-serif", size = 12),
+    xaxis         = list(title = "", tickangle = -25, gridcolor = "#eceff4"),
+    yaxis         = list(title = "Composite Factor Score", gridcolor = "#eceff4"),
+    legend        = list(orientation = "h", y = 1.08)
+  )
+```
+<br>**Key takeaway:** Comparing `Med. 6M %`, `50>200 %`, and `Avg Vol %` shows whether sector leadership is broad-based across peers or driven by one or two standout tickers. The grouped box plot highlights dispersion inside each sector—wide boxes and high upper whiskers point to strong single-stock leaders even in average sectors.
+
+### Rolling Risk-Adjusted Metrics & Drawdowns (Top 6 Leaders)
+```{r rolling-top6}
+top6_syms <- screen_df |>
+  arrange(overall_rank) |>
+  slice_head(n = 6) |>
+  pull(symbol)
+
+con_ts <- dbConnect(SQLite(), db_path, synchronous = NULL)
+ts_df <- dbGetQuery(
+  con_ts,
+  sprintf(
+    "SELECT symbol, price_date, adj_close, ret_adj
+     FROM prices_daily
+     WHERE symbol IN (%s)
+     ORDER BY symbol, price_date;",
+    paste(sprintf("'%s'", top6_syms), collapse = ", ")
+  )
+)
+dbDisconnect(con_ts)
+
+rolling_df <- ts_df |>
+  group_by(symbol) |>
+  arrange(price_date, .by_group = TRUE) |>
+  mutate(
+    price_date = as.Date(price_date),
+    roll_mean_ret = zoo::rollmeanr(ret_adj, k = 63, fill = NA, na.rm = TRUE),
+    roll_sd_ret   = zoo::rollapplyr(ret_adj, width = 63, FUN = sd, fill = NA, na.rm = TRUE),
+    roll_ann_sharpe = if_else(
+      !is.na(roll_sd_ret) & roll_sd_ret > 0,
+      (roll_mean_ret * 252) / (roll_sd_ret * sqrt(252)),
+      NA_real_
+    ),
+    cum_peak = cummax(adj_close),
+    drawdown_pct = ((adj_close / cum_peak) - 1) * 100
+  ) |>
+  ungroup()
+
+p_sharpe <- plot_ly(
+  data = filter(rolling_df, !is.na(roll_ann_sharpe)),
+  x = ~price_date,
+  y = ~roll_ann_sharpe,
+  color = ~symbol,
+  type = "scatter",
+  mode = "lines"
+) |>
+  layout(
+    paper_bgcolor = "#ffffff",
+    plot_bgcolor  = "#ffffff",
+    font          = list(family = "Verdana, sans-serif", size = 12),
+    xaxis         = list(title = "Date", gridcolor = "#eceff4"),
+    yaxis         = list(title = "63-Day Annualized Return / Vol", gridcolor = "#eceff4"),
+    legend        = list(orientation = "h", y = 1.08)
+  )
+
+p_dd <- plot_ly(
+  data = rolling_df,
+  x = ~price_date,
+  y = ~drawdown_pct,
+  color = ~symbol,
+  type = "scatter",
+  mode = "lines"
+) |>
+  layout(
+    paper_bgcolor = "#ffffff",
+    plot_bgcolor  = "#ffffff",
+    font          = list(family = "Verdana, sans-serif", size = 12),
+    xaxis         = list(title = "Date", gridcolor = "#eceff4"),
+    yaxis         = list(title = "Underwater Drawdown (%)", gridcolor = "#eceff4"),
+    showlegend    = FALSE
+  )
+
+subplot(p_sharpe, p_dd, nrows = 2, shareX = TRUE, titleY = TRUE)
+```
+<br> **Key takeaway:** The top panel tracks rolling 63-day (~1 quarter) risk-adjusted return intensity over the 5-year window, while the bottom panel shows how deeply each leader pulled back from prior peaks. Leaders that recover quickly from drawdowns and spend less time deep underwater offer more resilient entry behavior than stocks prone to sharp reversals.
+
+### Z-Score Normalization & Factor Attribution (Top 15)
+
+```{r zscore-attribution}
+z_safe <- function(x) {
+  s <- sd(x, na.rm = TRUE)
+  if (is.na(s) || s == 0) return(rep(0, length(x)))
+  (x - mean(x, na.rm = TRUE)) / s
+}
+
+z_df <- screen_df |>
+  mutate(
+    z_mom_6m   = z_safe(mom_6m_pct),
+    z_mom_3m   = z_safe(mom_3m_pct),
+    z_trend    = z_safe(dist_sma_200_pct),
+    z_low_vol  = -z_safe(ann_vol_21d_pct),
+    z_low_dd   = z_safe(drawdown_1y_pct),
+    contrib_mom    = round(0.35 * z_mom_6m + 0.25 * z_mom_3m, 3),
+    contrib_trend  = round(0.20 * z_trend, 3),
+    contrib_risk   = round(0.10 * z_low_vol + 0.10 * z_low_dd, 3),
+    z_composite    = round(contrib_mom + contrib_trend + contrib_risk, 3)
+  ) |>
+  arrange(desc(z_composite)) |>
+  slice_head(n = 15)
+
+plot_ly(
+  data = z_df,
+  x = ~reorder(symbol, z_composite),
+  y = ~contrib_mom,
+  name = "Momentum (3M + 6M)",
+  type = "bar",
+  marker = list(color = "#31576F")
+) |>
+  add_trace(
+    y      = ~contrib_trend,
+    name   = "Trend (vs. 200d SMA)",
+    marker = list(color = "#4FA3C1")
+  ) |>
+  add_trace(
+    y      = ~contrib_risk,
+    name   = "Lower Vol & Drawdown",
+    marker = list(color = "#FFAD2D")
+  ) |>
+  add_trace(
+    y      = ~contrib_risk,
+    name   = "Lower Vol & Drawdown",
+    marker = list(color = "#6E8E3A")
+  ) |>
+  layout(
+    barmode       = "relative",
+    hovermode     = "x unified",
+    hoverlabel    = list(
+      bgcolor     = "#ffffff",
+      bordercolor = "#cbd5e1",
+      font        = list(family = "Verdana, sans-serif", size = 12)
+    ),
+    paper_bgcolor = "#ffffff",
+    plot_bgcolor  = "#ffffff",
+    font          = list(family = "Verdana, sans-serif", size = 12),
+    xaxis         = list(title = "", gridcolor = "#eceff4"),
+    yaxis         = list(title = "Weighted Z-Score Contribution", gridcolor = "#eceff4"),
+    legend        = list(orientation = "h", y = -0.08)
+  )
+```
+<br>**Key takeaway:** Because raw percentages and volatility levels have different scales, z-scores standardize each metric in standard deviations relative to the cross-section. The stacked bars show *why* a ticker ranks high: some top names are propelled primarily by momentum, whereas others earn high z-scores through steady long-term trend alignment and lower risk penalties.
+
+## Methodology & Data Limitations
+
+### Factor Construction
+All signals are computed in SQLite (`sql/02_factor_screen.sql`) from daily adjusted closing prices (`adj_close`) and adjusted daily returns (`ret_adj`) across **`r nrow(screen_df)`** active US and European securities as of **`r max(screen_df$as_of_date, na.rm = TRUE)`**:
+
+* **Momentum (`mom_3m`, `mom_6m`):** Trailing 63-trading-day (~3-month) and 126-trading-day (~6-month) percentage price changes from `adj_close`.
+* **Trend (`dist_sma_200`, `golden_trend_flag`):** Percentage distance of `adj_close` above or below its 200-day simple moving average (`SMA 200`), alongside a binary golden-trend indicator (`SMA 50 > SMA 200`).
+* **Risk Measures (`ann_vol_21d`, `drawdown_1y`):** 21-trading-day (~1-month) return volatility annualized by $\sqrt{252}$, and 252-trading-day (~1-year) percentage drawdown from the rolling 1-year peak.
+* **Composite Score & Z-Score Attribution:** Raw composite scores weight momentum (`0.35 * 6M + 0.25 * 3M`), trend (`0.20 * dist_sma_200`), and risk adjustments (`-0.10 * ann_vol_21d + 0.10 * drawdown_1y`). In the attribution view, each factor is standardized cross-sectionally via z-scores (`(x - mean) / sd`) so metrics with different units and dispersions are compared on a common scale.
+
+### Key Limitations
+* **Point-in-Time Snapshot & Survivorship:** Rankings reflect the latest trading date in `prices_daily` for currently active tickers in `config/universe.csv`, rather than a point-in-time historical backtest across delisted or replaced constituents.
+* **Trading Calendar & Currency Differences:** US and European exchanges follow different holiday schedules and trading hours, and prices remain in local trading currencies (`USD`, `EUR`, etc.) rather than a single converted base currency.
+* **Yahoo Finance Data & Lookback Windows:** Daily series rely on third-party Yahoo Finance feeds (`yfR`), where corporate action adjustments, missing prints, or short trading histories can affect rolling windows (`63d`, `126d`, `200d`, `252d`).
+* **Transaction Costs & Execution:** Return and volatility figures are gross of commissions, bid-ask spreads, taxes, and market impact, and do not constitute investment advice.
+
+## Conclusion
+
+As of **`r max(screen_df$as_of_date, na.rm = TRUE)`**, **`r pct_golden`%** of the **`r nrow(screen_df)`** screened US and European securities sit in a golden-trend regime (`SMA 50 > SMA 200`), with **`r top_sec$symbol`** (`r top_sec$security_name`) leading the composite ranking at **`r top_sec$composite_score`**.
+
+* **Cross-Market & Sector Takeaway:** Comparing regional and sector medians alongside the box plots separates broad sector tailwinds from single-stock dispersion, helping avoid accidental concentration in one industry or market.
+* **Risk-Adjusted & Attribution Takeaway:** Pairing rolling return-to-volatility and underwater drawdown curves with cross-sectional z-score attribution shows whether top-ranked names earn their score through steady trends and contained pullbacks or through shorter bursts of momentum.
+* **Next Step:** Treat this output as a structured screening shortlist—filtering by region, sector rank, and drawdown tolerance—before running deeper fundamental research or formal backtests.
+
+
